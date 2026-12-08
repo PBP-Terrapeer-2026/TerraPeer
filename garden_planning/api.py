@@ -2,12 +2,13 @@
 import random
 
 from django.db import transaction
+from django.shortcuts import get_object_or_404
 from rest_framework import serializers, status, viewsets
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Plan, Plant
+from .models import Plan, PlanPlant, Plant, Pot
 from .views import (
     build_perenual_filters,
     clean_perenual_text,
@@ -48,6 +49,100 @@ class PlanViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
+
+
+class PotSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Pot
+        fields = ("id", "name", "size_cm", "material", "drainage")
+        read_only_fields = ("id",)
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Pot name cannot be empty.")
+        return value
+
+    def validate_size_cm(self, value):
+        if value < 1:
+            raise serializers.ValidationError("Pot size must be at least 1 cm.")
+        return value
+
+    def validate_material(self, value):
+        allowed = {"plastik", "terakota", "keramik glazed", "kayu/plastik"}
+        if value not in allowed:
+            raise serializers.ValidationError("Choose a supported pot material.")
+        return value
+
+
+class PotViewSet(viewsets.ModelViewSet):
+    """Token-authenticated pot CRUD for the mobile client."""
+
+    serializer_class = PotSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Pot.objects.filter(owner=self.request.user).order_by("name")
+
+    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)
+
+
+class PlanPlantSerializer(serializers.ModelSerializer):
+    plant = serializers.PrimaryKeyRelatedField(queryset=Plant.objects.all())
+    plant_name = serializers.CharField(source="plant.name", read_only=True)
+    pot = serializers.PrimaryKeyRelatedField(
+        queryset=Pot.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    pot_name = serializers.SerializerMethodField()
+    quantity = serializers.IntegerField(min_value=1, required=False, default=1)
+    note = serializers.CharField(max_length=200, required=False, allow_blank=True)
+
+    class Meta:
+        model = PlanPlant
+        fields = ("id", "plant", "plant_name", "pot", "pot_name", "quantity", "note")
+        read_only_fields = ("id", "plant_name", "pot_name")
+
+    def get_pot_name(self, item):
+        return item.pot.name if item.pot_id else None
+
+    def validate_pot(self, pot):
+        request = self.context.get("request")
+        if pot and request and pot.owner_id not in (None, request.user.pk):
+            raise serializers.ValidationError("This pot cannot be used.")
+        return pot
+
+
+class PlanItemsView(APIView):
+    """Read and add plants to a garden plan owned by the token user."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, plan_pk):
+        plan = get_object_or_404(Plan, pk=plan_pk, owner=request.user)
+        items = plan.items.select_related("plant", "pot").all()
+        return Response(PlanPlantSerializer(items, many=True).data)
+
+    def post(self, request, plan_pk):
+        plan = get_object_or_404(Plan, pk=plan_pk, owner=request.user)
+        payload = request.data.copy()
+        if "plant" not in payload and "plant_id" in payload:
+            payload["plant"] = payload.pop("plant_id")
+        if "pot" not in payload and "pot_id" in payload:
+            payload["pot"] = payload.pop("pot_id")
+
+        serializer = PlanPlantSerializer(
+            data=payload,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save(plan=plan)
+        return Response(
+            PlanPlantSerializer(item, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class PlantRecommendationSerializer(serializers.Serializer):
