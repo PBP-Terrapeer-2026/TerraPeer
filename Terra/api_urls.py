@@ -6,7 +6,7 @@ from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.routers import DefaultRouter
 from rest_framework.throttling import ScopedRateThrottle
 
-from garden_setup.api import GrowingSpaceViewSet
+from garden_setup.api import GrowingSpaceViewSet, LocationSearchAPIView
 from garden_planning.api import (
     PlanItemsView,
     PlanViewSet,
@@ -39,6 +39,7 @@ router.register(r"journal-entries", JournalEntryViewSet, basename="api-journal")
 urlpatterns = [
     path("auth/token/", LoginView.as_view(), name="api-token"),
     path("plant-recommendations/", PlantRecommendationView.as_view(), name="api-plant-recommendations"),
+    path("locations/search/", LocationSearchAPIView.as_view(), name="api-location-search"),
     path("plans/<int:plan_pk>/items/", PlanItemsView.as_view(), name="api-plan-items"),
     # Automatic API documentation (OpenAPI 3).
     path("schema/", SpectacularAPIView.as_view(), name="api-schema"),
