@@ -13,6 +13,13 @@ class GardenJournalEntry(models.Model):
         ("general", "Other"),
     ]
 
+    CONDITION_CHOICES = [
+        ("normal", "Growing normally"),
+        ("wilting", "Wilting"),
+        ("yellow_leaves", "Yellow leaves"),
+        ("pests", "Pests"),
+    ]
+
     WEATHER_CONDITION_CHOICES = [
         ("sunny", "Sunny"),
         ("partly_cloudy", "Partly Cloudy"),
@@ -69,6 +76,14 @@ class GardenJournalEntry(models.Model):
         blank=True,
     )
 
+    # Kondisi tanaman saat pencatatan (opsional)
+    condition = models.CharField(
+        max_length=20,
+        choices=CONDITION_CHOICES,
+        blank=True,
+        default="",
+    )
+
     # Kategori kondisi cuaca yang dipilih pengguna
     weather_condition = models.CharField(
         max_length=20,
@@ -77,13 +92,7 @@ class GardenJournalEntry(models.Model):
         default="",
     )
 
-    # Catatan tambahan cuaca (opsional)
-    weather_summary = models.CharField(
-        max_length=200,
-        blank=True,
-    )
-
-    # Ringkasan cuaca (opsional)
+    # Catatan tambahan / ringkasan cuaca (opsional)
     weather_summary = models.CharField(
         max_length=200,
         blank=True,

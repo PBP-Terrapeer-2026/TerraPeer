@@ -1,4 +1,4 @@
-
+<!-- halaman utama daftar jurnal -->
 {% extends "base.html" %}
 
 {% block title %}Your garden story — TerraPeer{% endblock %}
@@ -167,6 +167,20 @@ Record your plants' growth, harvests, and gardening milestones with TerraPeer Ga
                 </select>
             </div>
 
+            <label for="sort">Sort by</label>
+                <select name="sort" id="sort" class="form-select">
+                    <option value="newest"
+                        {% if selected_sort == "newest" %}selected{% endif %}>
+                        Newest first
+                    </option>
+
+                    <option value="oldest"
+                        {% if selected_sort == "oldest" %}selected{% endif %}>
+                        Oldest first
+                    </option>
+                </select>
+            </div>
+
             <div class="journal-v2__filter-actions">
                 <button type="submit" class="btn journal-v2__primary-btn">
                     Apply
@@ -275,3 +289,32 @@ Record your plants' growth, harvests, and gardening milestones with TerraPeer Ga
     </section>
 </div>
 {% endblock %}
+
+
+<!--<label for="sort">Sort by</label>
+<select name="sort" id="sort" class="form-select">
+    <option value="newest"
+        {% if selected_sort == "newest" %}selected{% endif %}>
+        Newest first
+    </option>
+
+    <option value="oldest"
+        {% if selected_sort == "oldest" %}selected{% endif %}>
+        Oldest first
+    </option>
+</select>-->
+
+
+<!--contoh dropdown
+<label for="sort">Sort by</label>
+<select name="sort" id="sort" class="form-select">
+    <option value="newest"
+        {% if selected_sort == "newest" %}selected{% endif %}>
+        Newest first
+    </option>
+
+    <option value="oldest"
+        {% if selected_sort == "oldest" %}selected{% endif %}>
+        Oldest first
+    </option>
+</select>-->
