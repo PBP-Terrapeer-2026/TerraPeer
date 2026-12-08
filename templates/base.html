@@ -4,6 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+    <link rel="icon" type="image/png" href="{% static 'terrapeer/img/logo.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'terrapeer/img/logo.png' %}">
     <meta name="description" content="{% block meta_description %}Plan your garden and care for your plants with TerraPeer.{% endblock %}">
     <title>{% block title %}TerraPeer{% endblock %}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,6 +17,8 @@
     {% block framework_css %}{% endblock %}
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/theme.css' %}">
+    {# Bootstrap JS is loaded once, here, so module scripts and inline scripts can use window.bootstrap. Modules must not load it again: a second copy toggles dropdowns twice (the account menu would not open). #}
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
     {# HTMX and hyperscript are used by Garden Planning and Garden Journal. #}
     <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/hyperscript.org@0.9.94/dist/_hyperscript.min.js" integrity="sha384-Vhc5IAlz1zenO+d5PjrPP8UuDzlMX30xrv2aMzX0DWZ15ZUvqX7RBqvRTEsavX4R" crossorigin="anonymous" defer></script>
@@ -22,14 +27,18 @@
 <body class="{% block body_class %}{% endblock %}">
     <a class="visually-hidden-focusable position-absolute top-0 start-0 m-2" href="#main-content">Skip to content</a>
     {% include "partials/header.html" %}
+    {% if care_layout %}
+        {# Plant Care adds its own module bar (mobile title and new-task button) under the shared header. #}
+        {% include "care/topbar.html" %}
+        {% if plant %}{% include "care/header.html" %}{% endif %}
+    {% endif %}
     {% include "partials/messages.html" %}
 
-    <main id="main-content">
+    <main id="main-content"{% if care_layout %} class="shell main"{% if plant %} data-list-url="{% url 'care:list' plant.pk %}" data-weather-url="{% url 'care:weather' plant.pk %}"{% endif %}{% endif %}>
         {% block content %}{% endblock %}
     </main>
 
     {% include "partials/footer.html" %}
-    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

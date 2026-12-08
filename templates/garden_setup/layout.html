@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body_class %}gs-layout{% endblock %}
+
+{% block extra_head %}
+{{ block.super }}
+<link
+    rel="stylesheet"
+    href="{% static 'garden_setup/css/garden_setup.css' %}"
+>
+{% endblock %}
+
+{% block content %}
+<div class="gs-page">
+    <div class="container gs-container">
+        {% block gs_content %}{% endblock %}
+    </div>
+</div>
+{% endblock %}
+
