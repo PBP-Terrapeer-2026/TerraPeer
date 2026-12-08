@@ -6,11 +6,13 @@ from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.routers import DefaultRouter
 from rest_framework.throttling import ScopedRateThrottle
 
-from garden_setup.api import (
-    GrowingSpaceViewSet,
-    LocationSearchAPIView,
+from garden_setup.api import GrowingSpaceViewSet
+from garden_planning.api import (
+    PlanItemsView,
+    PlanViewSet,
+    PlantRecommendationView,
+    PotViewSet,
 )
-from garden_planning.api import PlanViewSet
 from my_plants.api import MyPlantViewSet
 from plant_care.api import CareTaskViewSet
 from main.api import JournalEntryViewSet
@@ -29,17 +31,15 @@ class LoginView(ObtainAuthToken):
 router = DefaultRouter()
 router.register(r"spaces", GrowingSpaceViewSet, basename="api-spaces")
 router.register(r"plans", PlanViewSet, basename="api-plans")
+router.register(r"pots", PotViewSet, basename="api-pots")
 router.register(r"my-plants", MyPlantViewSet, basename="api-my-plants")
 router.register(r"care-tasks", CareTaskViewSet, basename="api-care-tasks")
 router.register(r"journal-entries", JournalEntryViewSet, basename="api-journal")
 
 urlpatterns = [
     path("auth/token/", LoginView.as_view(), name="api-token"),
-    path(
-        "locations/search/",
-        LocationSearchAPIView.as_view(),
-        name="api-location-search",
-    ),
+    path("plant-recommendations/", PlantRecommendationView.as_view(), name="api-plant-recommendations"),
+    path("plans/<int:plan_pk>/items/", PlanItemsView.as_view(), name="api-plan-items"),
     # Automatic API documentation (OpenAPI 3).
     path("schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
