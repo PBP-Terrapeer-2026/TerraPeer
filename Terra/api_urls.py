@@ -41,6 +41,11 @@ urlpatterns = [
     path("plant-recommendations/", PlantRecommendationView.as_view(), name="api-plant-recommendations"),
     path("locations/search/", LocationSearchAPIView.as_view(), name="api-location-search"),
     path("plans/<int:plan_pk>/items/", PlanItemsView.as_view(), name="api-plan-items"),
+    path(
+        "plans/<int:plan_pk>/items/<int:item_pk>/",
+        PlanItemsView.as_view(),
+        name="api-plan-item-detail",
+    ),
     # Automatic API documentation (OpenAPI 3).
     path("schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path("docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
