@@ -91,6 +91,7 @@ class PotViewSet(viewsets.ModelViewSet):
 class PlanPlantSerializer(serializers.ModelSerializer):
     plant = serializers.PrimaryKeyRelatedField(queryset=Plant.objects.all())
     plant_name = serializers.CharField(source="plant.name", read_only=True)
+    plant_description = serializers.CharField(source="plant.description", read_only=True)
     pot = serializers.PrimaryKeyRelatedField(
         queryset=Pot.objects.all(),
         required=False,
@@ -102,8 +103,11 @@ class PlanPlantSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = PlanPlant
-        fields = ("id", "plant", "plant_name", "pot", "pot_name", "quantity", "note")
-        read_only_fields = ("id", "plant_name", "pot_name")
+        fields = (
+            "id", "plant", "plant_name", "plant_description", "pot",
+            "pot_name", "quantity", "note",
+        )
+        read_only_fields = ("id", "plant_name", "plant_description", "pot_name")
 
     def get_pot_name(self, item):
         return item.pot.name if item.pot_id else None
@@ -143,6 +147,22 @@ class PlanItemsView(APIView):
             PlanPlantSerializer(item, context={"request": request}).data,
             status=status.HTTP_201_CREATED,
         )
+
+    def patch(self, request, plan_pk, item_pk):
+        plan = get_object_or_404(Plan, pk=plan_pk, owner=request.user)
+        item = get_object_or_404(PlanPlant, pk=item_pk, plan=plan)
+        serializer = PlanPlantSerializer(
+            item, data=request.data, partial=True, context={"request": request}
+        )
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save()
+        return Response(PlanPlantSerializer(item, context={"request": request}).data)
+
+    def delete(self, request, plan_pk, item_pk):
+        plan = get_object_or_404(Plan, pk=plan_pk, owner=request.user)
+        item = get_object_or_404(PlanPlant, pk=item_pk, plan=plan)
+        item.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class PlantRecommendationSerializer(serializers.Serializer):
