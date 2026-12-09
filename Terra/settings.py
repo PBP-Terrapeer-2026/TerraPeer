@@ -210,6 +210,8 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "user": "300/min",
         "login": "10/min",
+        # Writes and photo uploads on My Plants, per account.
+        "uploads": "60/min",
     },
     # One JSON error shape for every endpoint (Terra/api_exceptions.py).
     "EXCEPTION_HANDLER": "Terra.api_exceptions.api_exception_handler",
@@ -225,6 +227,7 @@ SPECTACULAR_SETTINGS = {
         "Every error response is JSON with `detail` (or per-field messages) and `status_code`."
     ),
     "VERSION": "1.0.0",
+    "ENUM_NAME_OVERRIDES": {"GrowthStageEnum": "my_plants.models.Plant.Stage"},
     "SERVE_INCLUDE_SCHEMA": False,
     # The documentation itself is public; the endpoints it describes still require a token.
     "SERVE_PERMISSIONS": ["rest_framework.permissions.AllowAny"],
