@@ -218,11 +218,34 @@ Aplikasi Flutter ([TerraPeer_Mobile](https://github.com/PBP-Terrapeer-2026/Terra
 | Endpoint | Modul |
 | --- | --- |
 | `POST /api/v1/auth/token/` | Login, mengembalikan token (maks. 10 percobaan/menit) |
+| `POST /api/v1/auth/register/` | Daftar akun, mengembalikan token (validasi password sama dengan situs web, maks. 5/menit) |
+| `POST /api/v1/auth/logout/` · `GET /api/v1/auth/me/` | Logout (token dihapus) dan data akun yang sedang login |
 | `/api/v1/spaces/` | Garden Setup |
 | `/api/v1/plans/` | Garden Planning |
-| `/api/v1/my-plants/` | My Plants (`?search=`, `?status=active\|finished`, `?stage=`, `?ordering=`) |
+| `/api/v1/my-plants/` | My Plants (`?search=`, `?status=active\|finished`, `?stage=`, `?health=attention\|normal\|none`, `?planted_from=`, `?planted_to=`, `?ordering=`) |
 | `/api/v1/care-tasks/` | Plant Care |
 | `/api/v1/journal-entries/` | Garden Journal |
+
+<details>
+<summary>Endpoint tambahan My Plants</summary>
+
+| Endpoint | Fungsi |
+| --- | --- |
+| `POST /my-plants/` (multipart) | Tambah tanaman, opsional dengan foto pertama |
+| `POST /my-plants/{id}/stage/` | Ganti tahap tumbuh; tahap baru **wajib** disertai foto (sama seperti di web) |
+| `GET/POST /my-plants/{id}/photos/` | Photo diary dan tambah foto progres |
+| `GET /my-plants/{id}/photos/{photo_id}/image/` | Gambar JPEG (pakai header token) |
+| `DELETE /my-plants/{id}/photos/{photo_id}/` | Hapus foto |
+| `GET/POST /my-plants/{id}/check-ins/` | Riwayat dan check-in harian (satu per hari, duplikat → 409) |
+| `DELETE /my-plants/{id}/check-ins/{check_in_id}/` | Hapus check-in |
+| `GET /my-plants/{id}/recap/` | Growing recap: durasi tiap tahap, foto per tahap, persentase check-in sehat |
+| `GET /my-plants/stats/` | Ringkasan dashboard (total, aktif, per tahap, perlu perhatian) |
+| `POST /my-plants/bulk-delete/` | Hapus beberapa tanaman sekaligus (semua atau tidak sama sekali) |
+| `GET /my-plants/species/?q=` | Pencarian spesies Perenual lewat server (cache, 503 bila katalog tidak tersedia) |
+
+Daftar tanaman memuat foto sampul, kondisi check-in terakhir, dan jumlah foto/check-in dalam satu query (jumlah query tidak bertambah seiring jumlah tanaman). Penulisan data dan upload foto dibatasi 60 request/menit per akun.
+
+</details>
 
 - **Dokumentasi otomatis (OpenAPI 3):** Swagger UI di [`/api/v1/docs/`](https://muhammad-farel52-terrapeer.pws.cs.ui.ac.id/api/v1/docs/), ReDoc di `/api/v1/redoc/`, skema di `/api/v1/schema/`.
 - **Autentikasi:** header `Authorization: Token <token>`; setiap endpoint hanya mengembalikan data milik pengguna tersebut.
