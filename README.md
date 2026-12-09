@@ -32,7 +32,7 @@ Proyek Tengah Semester PBP — Kelompok 5F.
 
 | Modul | Anggota | GitHub | Rute utama |
 | --- | --- | --- | --- |
-| Garden Setup | Jotham Seanvedi Takin Allo | `seanve1` | `/garden-setup/` |
+| Garden Setup | Jotham Seanvedi Takin Allo | `seanve1`, `pizzdew` | `/garden-setup/` |
 | Garden Planning | Ayyasi | `Asepgunawan112` | `/garden_planning/` |
 | My Plants (+ autentikasi dan layout bersama) | Muhammad Farel Ammar | `marlioboro` | `/my-plants/` |
 | Plant Care | Nashri Khalid | `nashrikhalid` | `/plant-care/` |
