@@ -3,7 +3,6 @@ from datetime import timedelta
 
 from django.db.models import Case, IntegerField, Q, Value, When
 from django.shortcuts import get_object_or_404
-from django.utils import timezone
 from django.utils.html import strip_tags
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
@@ -32,6 +31,19 @@ def _serialize_space(space):
         "country": space.country,
         "timezone": space.timezone,
     }
+
+
+def _plant_date_filter(plants, lookup):
+    """Match due_date against each plant's own local date."""
+    grouped = {}
+    for plant in plants:
+        grouped.setdefault(plant_today(plant), []).append(plant.pk)
+    if not grouped:
+        return Q(pk__in=[])
+    combined = Q()
+    for local_today, plant_ids in grouped.items():
+        combined |= Q(plant_id__in=plant_ids, **{lookup: local_today})
+    return combined
 
 
 class CareTaskSerializer(serializers.ModelSerializer):
@@ -200,20 +212,29 @@ class CareTaskViewSet(viewsets.ModelViewSet):
                     | Q(plant__name__icontains=search)
                 )
 
-            today = (
-                plant_today(selected_plant)
-                if selected_plant is not None
-                else timezone.localdate()
-            )
             overdue_param = params.get("overdue", "").strip().lower()
-            if overdue_param in ("1", "true"):
-                queryset = queryset.filter(status="Pending", due_date__lt=today)
-
             time_param = params.get("time", "").strip().lower()
-            if time_param == "today":
-                queryset = queryset.filter(due_date=today)
-            elif time_param == "upcoming":
-                queryset = queryset.filter(due_date__gt=today)
+
+            if selected_plant is not None:
+                today = plant_today(selected_plant)
+                if overdue_param in ("1", "true"):
+                    queryset = queryset.filter(status="Pending", due_date__lt=today)
+                if time_param == "today":
+                    queryset = queryset.filter(due_date=today)
+                elif time_param == "upcoming":
+                    queryset = queryset.filter(due_date__gt=today)
+            elif overdue_param in ("1", "true") or time_param in ("today", "upcoming"):
+                user_plants = list(plants_for(self.request.user))
+                if overdue_param in ("1", "true"):
+                    queryset = queryset.filter(status="Pending").filter(
+                        _plant_date_filter(user_plants, "due_date__lt")
+                    )
+                if time_param == "today":
+                    queryset = queryset.filter(_plant_date_filter(user_plants, "due_date"))
+                elif time_param == "upcoming":
+                    queryset = queryset.filter(
+                        _plant_date_filter(user_plants, "due_date__gt")
+                    )
 
         return queryset.annotate(
             status_order=Case(

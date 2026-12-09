@@ -1,5 +1,5 @@
 """Plant Care REST API tests. Run: python manage.py test plant_care.test_api"""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 from unittest import mock
 
 from django.contrib.auth import get_user_model
@@ -398,3 +398,66 @@ class PlantCareApiTests(TestCase):
         )
         self.assertEqual(cleared.status_code, 200)
         self.assertIsNone(cleared.json()["space"])
+
+    def test_cross_plant_date_filters_use_each_plant_timezone(self):
+        CareTask.objects.all().delete()
+        PlantCareSpace.objects.create(plant=self.plant, growing_space=self.space)
+        utc_plant = Plant.objects.create(
+            owner=self.user,
+            name="UTC Mint",
+            species_name="Mentha",
+        )
+
+        # At 18:00 UTC on Dec 9, Jakarta (UTC+7) is already Dec 10.
+        jkt_overdue = CareTask.objects.create(
+            plant=self.plant,
+            title="Jakarta Dec 9",
+            action_type="Watering",
+            due_date=date(2026, 12, 9),
+        )
+        jkt_today = CareTask.objects.create(
+            plant=self.plant,
+            title="Jakarta Dec 10",
+            action_type="Watering",
+            due_date=date(2026, 12, 10),
+        )
+        jkt_upcoming = CareTask.objects.create(
+            plant=self.plant,
+            title="Jakarta Dec 11",
+            action_type="Watering",
+            due_date=date(2026, 12, 11),
+        )
+        utc_today = CareTask.objects.create(
+            plant=utc_plant,
+            title="UTC Dec 9",
+            action_type="Pruning",
+            due_date=date(2026, 12, 9),
+        )
+        utc_upcoming = CareTask.objects.create(
+            plant=utc_plant,
+            title="UTC Dec 10",
+            action_type="Pruning",
+            due_date=date(2026, 12, 10),
+        )
+
+        frozen_utc = datetime(2026, 12, 9, 18, 0, tzinfo=dt_timezone.utc)
+        with mock.patch("django.utils.timezone.now", return_value=frozen_utc):
+            overdue_resp = self.client.get(LIST_URL, {"overdue": "1"})
+            self.assertEqual(overdue_resp.status_code, 200)
+            overdue_rows = overdue_resp.json()
+            self.assertEqual([row["id"] for row in overdue_rows], [jkt_overdue.pk])
+            self.assertTrue(overdue_rows[0]["overdue"])
+
+            today_resp = self.client.get(LIST_URL, {"time": "today"})
+            self.assertEqual(today_resp.status_code, 200)
+            self.assertCountEqual(
+                [row["id"] for row in today_resp.json()],
+                [jkt_today.pk, utc_today.pk],
+            )
+
+            upcoming_resp = self.client.get(LIST_URL, {"time": "upcoming"})
+            self.assertEqual(upcoming_resp.status_code, 200)
+            self.assertCountEqual(
+                [row["id"] for row in upcoming_resp.json()],
+                [jkt_upcoming.pk, utc_upcoming.pk],
+            )
