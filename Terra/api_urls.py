@@ -16,6 +16,7 @@ from garden_planning.api import (
 from my_plants.api import MyPlantViewSet
 from plant_care.api import CareTaskViewSet
 from main.api import JournalEntryViewSet
+from main.api_auth import LogoutView, MeView, RegisterView
 
 from .api_exceptions import api_not_found
 
@@ -38,6 +39,9 @@ router.register(r"journal-entries", JournalEntryViewSet, basename="api-journal")
 
 urlpatterns = [
     path("auth/token/", LoginView.as_view(), name="api-token"),
+    path("auth/register/", RegisterView.as_view(), name="api-register"),
+    path("auth/logout/", LogoutView.as_view(), name="api-logout"),
+    path("auth/me/", MeView.as_view(), name="api-me"),
     path("plant-recommendations/", PlantRecommendationView.as_view(), name="api-plant-recommendations"),
     path("locations/search/", LocationSearchAPIView.as_view(), name="api-location-search"),
     path("plans/<int:plan_pk>/items/", PlanItemsView.as_view(), name="api-plan-items"),

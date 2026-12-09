@@ -210,6 +210,7 @@ REST_FRAMEWORK = {
         "anon": "60/min",
         "user": "300/min",
         "login": "10/min",
+        "register": "5/min",
         # Writes and photo uploads on My Plants, per account.
         "uploads": "60/min",
     },
