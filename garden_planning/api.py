@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Plan, PlanPlant, Plant, Pot
+from .text_security import clean_json_text, clean_plain_text
 from .views import (
     build_perenual_filters,
     clean_perenual_text,
@@ -28,6 +29,18 @@ class PlanSerializer(serializers.ModelSerializer):
             "environment_profile", "is_draft", "created_at",
         )
         read_only_fields = ("id", "created_at")
+
+    def validate_name(self, value):
+        value = clean_plain_text(value)
+        if not value:
+            raise serializers.ValidationError("Plan name cannot be empty.")
+        return value
+
+    def validate_location_name(self, value):
+        return clean_plain_text(value)
+
+    def validate_environment_profile(self, value):
+        return clean_json_text(value)
 
     def validate_latitude(self, value):
         if not -90 <= value <= 90:
@@ -58,7 +71,7 @@ class PotSerializer(serializers.ModelSerializer):
         read_only_fields = ("id",)
 
     def validate_name(self, value):
-        value = value.strip()
+        value = clean_plain_text(value)
         if not value:
             raise serializers.ValidationError("Pot name cannot be empty.")
         return value
@@ -111,6 +124,9 @@ class PlanPlantSerializer(serializers.ModelSerializer):
 
     def get_pot_name(self, item):
         return item.pot.name if item.pot_id else None
+
+    def validate_note(self, value):
+        return clean_plain_text(value)
 
     def validate_pot(self, pot):
         request = self.context.get("request")

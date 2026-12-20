@@ -17,6 +17,7 @@ from urllib.parse import urlparse, parse_qsl, urlencode, urlunparse
 
 from .models import Plant, Pot, Plan, PlanPlant
 from .forms import PotForm
+from .text_security import clean_json_text, clean_text_fields
 
 
 
@@ -449,7 +450,7 @@ def pot_list_create(request):
         return JsonResponse({"pots": [{"id": p.pk, "name": p.name, "size_cm": p.size_cm,
             "material": p.material, "drainage": p.drainage} for p in pots]})
     try:
-        body = json.loads(request.body)
+        body = clean_text_fields(json.loads(request.body), ("name", "material"))
         name, size = str(body.get("name", "")).strip(), int(body.get("size_cm", 0))
         material = str(body.get("material", "")).strip()
         if not name or size < 1 or material not in POT_MATERIAL_CHOICES: raise ValueError
@@ -478,7 +479,7 @@ def pot_detail(request, pk):
         pot.delete()
         return JsonResponse({"ok": True})
     try:
-        body = json.loads(request.body)
+        body = clean_text_fields(json.loads(request.body), ("name", "material"))
         if "name" in body: pot.name = str(body["name"]).strip()
         if "size_cm" in body: pot.size_cm = int(body["size_cm"])
         if "material" in body: pot.material = str(body["material"]).strip()
@@ -494,13 +495,13 @@ def pot_detail(request, pk):
 @require_POST
 def plant_create(request):
     try:
-        body = json.loads(request.body)
+        body = clean_text_fields(json.loads(request.body), ("name", "benefit", "watering"))
         name = str(body.get("name", "")).strip()
         if not name: raise ValueError
     except (json.JSONDecodeError, ValueError, TypeError):
         return JsonResponse({"error": "Plant name is required."}, status=400)
     plant = Plant.objects.create(name=name, benefit=str(body.get("benefit", "")).strip(),
-        watering=str(body.get("watering", "")).strip(), sunlight=body.get("sunlight", []))
+        watering=str(body.get("watering", "")).strip(), sunlight=clean_json_text(body.get("sunlight", [])))
     return JsonResponse({"id": plant.pk, "name": plant.name, "benefit": plant.benefit}, status=201)
 
 
@@ -527,7 +528,9 @@ def plan_list_create(request):
 
 
     try:
-        body = json.loads(request.body)
+        body = clean_text_fields(json.loads(request.body), ("name", "location_name"))
+        if not body.get("name", "Rencana Baru"):
+            raise ValueError("Plan name cannot be empty.")
     except (json.JSONDecodeError, ValueError):
         return JsonResponse({"error": "The request body must be valid JSON."}, status=400)
 
@@ -537,7 +540,7 @@ def plan_list_create(request):
         location_name       = body.get("location_name", ""),
         latitude            = body.get("latitude", 0),
         longitude           = body.get("longitude", 0),
-        environment_profile = body.get("environment_profile", {}),
+        environment_profile = clean_json_text(body.get("environment_profile", {})),
         is_draft            = body.get("is_draft", True),
     )
     return JsonResponse({"id": plan.pk, "name": plan.name, "status": plan.status}, status=201)
@@ -584,7 +587,9 @@ def plan_detail(request, pk):
 
     if request.method == "PUT":
         try:
-            body = json.loads(request.body)
+            body = clean_text_fields(json.loads(request.body), ("name", "location_name"))
+            if "name" in body and not body["name"]:
+                raise ValueError("Plan name cannot be empty.")
         except (json.JSONDecodeError, ValueError):
             return JsonResponse({"error": "The request body must be valid JSON."}, status=400)
 
@@ -592,7 +597,8 @@ def plan_detail(request, pk):
         plan.location_name       = body.get("location_name", plan.location_name)
         plan.latitude            = body.get("latitude", plan.latitude)
         plan.longitude           = body.get("longitude", plan.longitude)
-        plan.environment_profile = body.get("environment_profile", plan.environment_profile)
+        if "environment_profile" in body:
+            plan.environment_profile = clean_json_text(body["environment_profile"])
         plan.is_draft            = body.get("is_draft", plan.is_draft)
         if "status" in body:
             if not isinstance(body["status"], str) or body["status"] not in dict(Plan.STATUS_CHOICES):
@@ -630,7 +636,7 @@ def planplant_list_create(request, plan_pk):
         return JsonResponse({"items": items})
 #tambah
     try:
-        body = json.loads(request.body)
+        body = clean_text_fields(json.loads(request.body), ("note",))
     except (json.JSONDecodeError, ValueError):
         return JsonResponse({"error": "The request body must be valid JSON."}, status=400)
 
@@ -676,7 +682,7 @@ def planplant_detail(request, plan_pk, pk):
 
     if request.method == "PUT":
         try:
-            body = json.loads(request.body)
+            body = clean_text_fields(json.loads(request.body), ("note",))
         except (json.JSONDecodeError, ValueError):
             return JsonResponse({"error": "The request body must be valid JSON."}, status=400)
 

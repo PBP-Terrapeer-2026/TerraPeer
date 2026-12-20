@@ -1,16 +1,7 @@
 from django import forms
-import re
 
 from .models import Pot
-from django.utils.html import strip_tags
-
-
-ACTIVE_HTML_CONTENT = re.compile(
-    r"<(script|style|iframe|object|embed|svg|math)\b[^>]*>.*?</\1\s*>|"
-    r"<(script|style|iframe|object|embed|svg|math)\b[^>]*/\s*>",
-    flags=re.IGNORECASE | re.DOTALL,
-)
-
+from .text_security import clean_plain_text
 
 
 class PotForm(forms.ModelForm):
@@ -54,8 +45,7 @@ class PotForm(forms.ModelForm):
         }
 
     def clean_name(self):
-        raw_name = ACTIVE_HTML_CONTENT.sub("", self.cleaned_data["name"])
-        name = strip_tags(raw_name).strip()
+        name = clean_plain_text(self.cleaned_data["name"])
         if not name:
             raise forms.ValidationError("Pot name cannot be empty.")
         return name
