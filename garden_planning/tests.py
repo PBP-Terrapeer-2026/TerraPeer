@@ -4,9 +4,66 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from rest_framework.test import APIClient
 
 from .forms import PotForm
 from .models import Plan, PlanPlant, Plant, Pot
+
+
+class GardenPlanningTextSecurityTests(TestCase):
+    def setUp(self):
+        self.user = get_user_model().objects.create_user(username="text-security")
+        self.api = APIClient()
+        self.api.force_authenticate(user=self.user)
+        self.client.force_login(self.user)
+        self.payload = "<script>alert('xss')</script><b>Kebun</b>"
+
+    def test_drf_plan_cleans_text_and_nested_profile(self):
+        response = self.api.post("/api/v1/plans/", {
+            "name": self.payload, "location_name": "<i>Bogor</i>",
+            "latitude": -6.2, "longitude": 106.8,
+            "environment_profile": {"label": self.payload, "rain": 4},
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        plan = Plan.objects.get(pk=response.data["id"])
+        self.assertEqual(plan.name, "Kebun")
+        self.assertEqual(plan.location_name, "Bogor")
+        self.assertEqual(plan.environment_profile, {"label": "Kebun", "rain": 4})
+        response = self.api.patch(f"/api/v1/plans/{plan.pk}/", {"name": "<script>x</script>"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_drf_pot_and_plan_item_clean_on_create_and_update(self):
+        response = self.api.post("/api/v1/pots/", {
+            "name": self.payload, "size_cm": 20, "material": "plastik",
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(Pot.objects.get(pk=response.data["id"]).name, "Kebun")
+        plan = Plan.objects.create(owner=self.user, name="Plan", latitude=0, longitude=0)
+        plant = Plant.objects.create(name="Kemangi")
+        response = self.api.post(f"/api/v1/plans/{plan.pk}/items/", {
+            "plant": plant.pk, "note": self.payload,
+        }, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        item = PlanPlant.objects.get(pk=response.data["id"])
+        self.assertEqual(item.note, "Kebun")
+        response = self.api.patch(f"/api/v1/plans/{plan.pk}/items/{item.pk}/", {
+            "note": "<img src=x onerror=alert(1)><i>Catatan</i>",
+        }, format="json")
+        self.assertEqual(response.status_code, 200, response.data)
+        item.refresh_from_db()
+        self.assertEqual(item.note, "Catatan")
+
+    def test_web_plan_and_pot_api_clean_text(self):
+        response = self.client.post(reverse("garden_planning:plan_list_create"),
+            data=json.dumps({"name": self.payload, "location_name": "<b>Bogor</b>"}),
+            content_type="application/json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Plan.objects.get(pk=response.json()["id"]).name, "Kebun")
+        response = self.client.post(reverse("garden_planning:pot_list_create"),
+            data=json.dumps({"name": self.payload, "size_cm": 20, "material": "plastik"}),
+            content_type="application/json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(Pot.objects.get(pk=response.json()["id"]).name, "Kebun")
 
 
 class PotFormTests(TestCase):
